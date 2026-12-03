@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pantalla del evento</title>
-<link rel="icon" href="icon-192.png?v=15">
+<link rel="icon" href="icon-192.png?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <style>
   /* Pantalla del salón. Orden: banda azul (conferencia, hora, logo) · escenario blanco (pregunta y resultados)
      · columna azul (preguntas al ponente). Colores: azul base, naranja para el dato, rojo solo para "en vivo". */
@@ -138,9 +138,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=15"></script>
-<script src="icons.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="icons.js?v=16"></script>
+<script src="common.js?v=16"></script>
 <script>
 (function () {
   'use strict';
@@ -176,7 +176,12 @@
   const pend = new Set();
   const flush = EV.debounce(async () => {
     const t = Array.from(pend); pend.clear();
-    try { for (const n of t) await L[n](); if (t.includes('ev_event') || t.includes('ev_questions')) await L.ev_answers(); } catch (e) { console.warn(e); }
+    try {
+      for (const n of t) await L[n]();
+      if (t.includes('ev_event') || t.includes('ev_questions')) await L.ev_answers();
+      // el moderador aprobó, ocultó o marcó una pregunta: la base avisa por el evento
+      if (t.includes('ev_event') && !t.includes('ev_speaker_q')) await L.ev_speaker_q();
+    } catch (e) { console.warn(e); }
     render();
   }, 120);
   db.subscribe(['ev_event', 'ev_sessions', 'ev_questions', 'ev_answers', 'ev_speaker_q', 'ev_photos', 'ev_participants'], (t, p) => {
@@ -194,16 +199,17 @@
   setInterval(async () => {
     const id = (cur() || {}).id || null;
     if (id === lastCur) return;
-    lastCur = id; try { await L.ev_answers(); } catch {} render();
+    lastCur = id; render();
   }, 20000);
 
   /* -------- qué se proyecta: una sola vista a la vez, la elige el moderador --------
      pregunta · ponente · galeria · espera   ("auto" de versiones anteriores = espera) */
   function mode() {
     const h = location.hash.replace('#', '');
-    if (['pregunta', 'ponente', 'galeria', 'espera'].includes(h)) return h;
+    if (['ponente', 'galeria', 'espera'].includes(h)) return h;
     const m = (S.event && S.event.screen_mode) || 'espera';
-    return ['pregunta', 'ponente', 'galeria'].includes(m) ? m : 'espera';
+    if (m === 'pregunta') return 'ponente';            // el modo de votaciones ya no se usa
+    return ['ponente', 'galeria'].includes(m) ? m : 'espera';
   }
   window.addEventListener('hashchange', render);
 
@@ -222,7 +228,6 @@
     $('#sWho').textContent = c ? EV.fmt.sessLine(c) : (e.subtitle || '');
     $('#liveDot').hidden = !c;
     const m = mode();
-    if (m === 'pregunta') return viewQuestion();
     if (m === 'ponente') return viewSpeaker();
     if (m === 'galeria') return viewGallery();
     return viewIdle();
@@ -336,7 +341,7 @@
   const goFull = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); };
   document.addEventListener('dblclick', goFull);
   document.addEventListener('keydown', (e) => {
-    const map = { '1': 'pregunta', '2': 'ponente', '3': 'galeria', '4': 'espera' };
+    const map = { '1': 'ponente', '2': 'galeria', '3': 'espera' };
     if (map[e.key]) location.hash = map[e.key];
     if (e.key === 'f' || e.key === 'F') goFull();
     if (e.key === 'ArrowRight') { S.rot++; render(); }
