@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Evento en vivo</title>
-<link rel="manifest" href="manifest.json?v=15">
-<link rel="icon" href="icon-192.png?v=15">
-<link rel="apple-touch-icon" href="icon-192.png?v=15">
+<link rel="manifest" href="manifest.json?v=16">
+<link rel="icon" href="icon-192.png?v=16">
+<link rel="apple-touch-icon" href="icon-192.png?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <style>
   body { min-height: 100dvh; }
   .wrap { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -74,7 +74,7 @@
     border-top: 1px solid var(--line);
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   }
-  nav.tabs .in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+  nav.tabs .in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
   nav.tabs button {
     border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px;
     font: 600 11px var(--f-body); padding: 6px 2px; cursor: pointer; border-radius: 10px; position: relative; min-height: 50px;
@@ -104,6 +104,7 @@
   .now .btn { flex: none; }
 
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tiles .wide { grid-column: 1 / -1; }
   .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 10px; color: var(--fg); font: inherit; }
   .tile .ic { width: 26px; height: 26px; color: var(--accent); }
   .tile strong { font-family: var(--f-display); font-size: 16px; }
@@ -278,12 +279,11 @@
           <h3 id="iNowTitle"></h3>
           <p class="muted small" id="iNowSpeaker"></p>
         </div>
-        <button class="btn sm" data-go="vivo">Participar</button>
+        <button class="btn sm" data-go="ponente">Preguntar</button>
       </div>
 
       <div class="tiles">
-        <button class="tile" data-go="vivo"><span id="tVivoIc"></span><div><strong>En vivo</strong><div class="muted" id="tVivo">Responde y ve resultados</div></div></button>
-        <button class="tile" data-go="ponente"><span id="tPonIc"></span><div><strong>Pregunta al ponente</strong><div class="muted" id="tPon">Envía tu pregunta</div></div></button>
+        <button class="tile wide" data-go="ponente"><span id="tPonIc"></span><div><strong>Pregunta al ponente</strong><div class="muted" id="tPon">Envía tu pregunta</div></div></button>
         <button class="tile" data-go="fotos"><span id="tFotIc"></span><div><strong>Fotos</strong><div class="muted" id="tFot">Comparte lo que vives</div></div></button>
         <button class="tile" data-go="encuesta"><span id="tEncIc"></span><div><strong>Encuesta</strong><div class="muted" id="tEnc">Tu opinión del evento</div></div></button>
       </div>
@@ -356,7 +356,6 @@
           <textarea id="askText" maxlength="400" placeholder="Escribe una pregunta clara y breve"></textarea>
         </label>
         <div class="row">
-          <label class="check"><input type="checkbox" id="askAnon"> Enviar sin mi nombre</label>
           <button class="btn" type="submit" id="askBtn"><span id="sendIc"></span>Enviar</button>
         </div>
       </form>
@@ -375,7 +374,6 @@
     <div class="in">
       <button data-tab="inicio" aria-current="page"><span data-ic="home"></span>Inicio</button>
       <button data-tab="fotos"><span data-ic="camera"></span>Fotos</button>
-      <button data-tab="vivo"><span data-ic="live"></span>En vivo<i class="dot" id="dotVivo" hidden></i></button>
       <button data-tab="ponente"><span data-ic="chat"></span>Ponente</button>
       <button data-tab="encuesta"><span data-ic="star"></span>Encuesta<i class="dot" id="dotEnc" hidden></i></button>
     </div>
@@ -386,9 +384,9 @@
 <div id="sheet" class="sheet-bg" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=15"></script>
-<script src="icons.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="icons.js?v=16"></script>
+<script src="common.js?v=16"></script>
 <script>
 (function () {
   'use strict';
@@ -546,6 +544,7 @@
     try {
       for (const name of t) await loaders[name]();
       if (t.includes('ev_event') || t.includes('ev_questions')) await loaders.ev_answers();
+      if (t.includes('ev_event') && !t.includes('ev_speaker_q')) await loaders.ev_speaker_q();
     } catch (e) { console.warn(e); }
     renderAll();
   }, 250);
@@ -565,6 +564,7 @@
 
   /* -------- navegación -------- */
   function go(tab, silent) {
+    if (tab === 'vivo') tab = 'ponente';
     S.tab = tab;
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== tab));
     $$('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
@@ -621,7 +621,7 @@
     renderHeader(); renderInicio(); renderFotos(); renderVivo(); renderPonente(); renderEncuesta(); renderDots();
   }
   function renderDots() {
-    $('#dotVivo').hidden = S.tab === 'vivo' || !openQuestions().some((q) => !S.seenOpen.has(q.id) && !myAnswer(q.id));
+ if ($('#dotVivo')) $('#dotVivo').hidden = S.tab === 'vivo' || !openQuestions().some((q) => !S.seenOpen.has(q.id) && !myAnswer(q.id));
     const sv = surveyQuestions();
     $('#dotEnc').hidden = S.tab === 'encuesta' || !(S.event && S.event.survey_open) || sv.every((q) => myAnswer(q.id));
   }
@@ -674,7 +674,7 @@
     $('#iInfoCard').hidden = !(e.description || e.wifi || e.contact);
 
     const nOpen = openQuestions().length;
-    $('#tVivo').textContent = nOpen ? `${nOpen} ${nOpen === 1 ? 'pregunta abierta' : 'preguntas abiertas'}` : 'Sin preguntas por ahora';
+    if ($('#tVivo')) $('#tVivo').textContent = nOpen ? `${nOpen} ${nOpen === 1 ? 'pregunta abierta' : 'preguntas abiertas'}` : 'Sin preguntas por ahora';
     const nPh = visiblePhotos().length;
     $('#tFot').textContent = nPh ? `${nPh} ${nPh === 1 ? 'foto' : 'fotos'} compartidas` : 'Toma o sube fotos';
     $('#tEnc').textContent = e.survey_open ? (surveyQuestions().every((q) => myAnswer(q.id)) ? 'Ya respondiste, gracias' : 'Abierta, cuéntanos') : 'Al final del evento';
@@ -950,7 +950,7 @@
     $('#pCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'pregunta' : 'preguntas'}` : '';
     $('#pList').innerHTML = list.length ? list.map((q) => {
       const own = q.participant_id === S.me.id;
-      const tag = q.status === 'answered' ? '<span class="pill ok">Respondida</span>' : q.status === 'hidden' ? '<span class="pill">Oculta</span>' : '';
+      const tag = q.status === 'answered' ? '<span class="pill ok">Respondida</span>' : q.status === 'hidden' ? '<span class="pill">No aprobada</span>' : q.status === 'pending' ? '<span class="pill warn">En revisión</span>' : '';
       return `<div class="sq hist ${own ? 'mine' : ''} ${q.status === 'answered' ? 'answered' : ''}"><div><p>${esc(q.text)}</p>
         <div class="by"><span>${q.anonymous ? 'Anónimo' : esc(q.participant_name || 'Participante')}${own ? ' (tú)' : ''}</span><span>·</span><span>${fmt.time(q.created_at)}</span>${t && q.session_id !== t.id && sesName(q.session_id) ? `<span>·</span><span>${esc(sesName(q.session_id))}</span>` : ''}${tag}</div></div></div>`;
     }).join('') : `<div class="card empty">${I('chat')}<p>Aún no hay preguntas.</p></div>`;
@@ -962,12 +962,12 @@
     if (text.length < 3) return toast('Escribe tu pregunta', 'err');
     const b = $('#askBtn'); b.disabled = true;
     try {
-      const anon = $('#askAnon').checked;
+      const anon = false;
       const row = await safeWrite(() => db.insert('ev_speaker_q', { event_id: EID, session_id: t.id, participant_id: S.me.id, participant_name: S.me.name, anonymous: anon, text }));
       S.sq.unshift(row);
-      EV.log('pregunta_ponente', { sesion: t.title, texto: text, anonima: $('#askAnon').checked });
+      EV.log('pregunta_ponente', { sesion: t.title, texto: text });
       $('#askText').value = '';
-      toast('Pregunta enviada');
+      toast(row && row.status === 'pending' ? 'Pregunta enviada para aprobación' : 'Pregunta enviada');
       renderPonente();
     } catch (err) { toast('No se pudo enviar tu pregunta. ' + errMsg(err), 'err'); }
     b.disabled = false;
