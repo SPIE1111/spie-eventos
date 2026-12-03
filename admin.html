@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Panel del moderador</title>
-<link rel="icon" href="icon-192.png?v=15">
+<link rel="icon" href="icon-192.png?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 <style>
   body { min-height: 100dvh; }
   .layout { display: grid; grid-template-columns: 230px 1fr; min-height: 100dvh; }
@@ -41,6 +41,10 @@
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .kpi b { display: block; font: 800 28px var(--f-display); font-variant-numeric: tabular-nums; }
   .kpi span { font-size: 12.5px; color: var(--muted); }
+  .kpi.warnk.on { border-color: var(--accent); background: var(--accent-soft); }
+  .item.pend { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .item.flash { animation: sqflash 1.6s ease; }
+  @keyframes sqflash { 0%, 30% { background: var(--accent-soft) } }
   @media (max-width: 640px) { .kpis { grid-template-columns: 1fr 1fr; } }
 
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
@@ -64,7 +68,7 @@
   .switch input:checked { background: var(--accent); }
   .switch input:checked::after { transform: translateX(18px); }
 
-  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .modes button { border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 12px; padding: 12px 8px; cursor: pointer; font: 600 13px var(--f-body); display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .modes button .ic { width: 22px; height: 22px; color: var(--muted); }
   .modes button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
@@ -112,7 +116,7 @@
     <div class="brand"><b id="bName">Evento</b><span>Panel del moderador</span></div>
     <button data-p="vivo" aria-current="page"><span data-ic="live"></span>Control en vivo</button>
     <button data-p="ponente"><span data-ic="chat"></span>Preguntas al ponente</button>
-    <button data-p="contenido"><span data-ic="edit"></span>Sesiones y preguntas</button>
+    <button data-p="contenido"><span data-ic="edit"></span>Agenda y encuesta</button>
     <button data-p="evento"><span data-ic="info"></span>Datos del evento</button>
     <button data-p="galeria"><span data-ic="image"></span>Galería</button>
     <button data-p="encuesta"><span data-ic="star"></span>Encuesta</button>
@@ -137,8 +141,8 @@
       <div class="ptitle"><h1>Control en vivo</h1><span class="pill" id="conn">Conectando</span></div>
       <div class="kpis">
         <div class="kpi"><b id="kPeople">0</b><span>Participantes registrados</span></div>
-        <div class="kpi"><b id="kAns">0</b><span>Respuestas en esta conferencia</span></div>
-        <div class="kpi"><b id="kSq">0</b><span>Preguntas al ponente</span></div>
+        <div class="kpi warnk"><b id="kPend">0</b><span>Preguntas por aprobar</span></div>
+        <div class="kpi"><b id="kSq">0</b><span>Publicadas en esta conferencia</span></div>
         <div class="kpi"><b id="kPh">0</b><span>Fotos compartidas</span></div>
       </div>
       <div class="card stack">
@@ -150,14 +154,13 @@
       <div class="card stack">
         <div class="row" style="justify-content:space-between"><strong>Pantalla pública</strong><a class="btn ghost sm" href="pantalla.html" target="_blank" rel="noopener">Abrir pantalla</a></div>
         <div class="modes" id="modes">
-          <button data-mode="pregunta"><span data-ic="live"></span>Pregunta en vivo</button>
           <button data-mode="ponente"><span data-ic="chat"></span>Preguntas al ponente</button>
           <button data-mode="galeria"><span data-ic="image"></span>Galería</button>
           <button data-mode="espera"><span data-ic="screen"></span>Espera</button>
         </div>
       </div>
-      <div class="ptitle"><h2 style="font-size:19px">Preguntas de esta conferencia</h2><button class="btn soft sm" data-p="contenido">Editar preguntas</button></div>
-      <div class="list" id="liveList"></div>
+      <div class="ptitle"><h2 style="font-size:19px" id="liveSqTitle">Preguntas al ponente</h2><button class="btn soft sm" data-p="ponente">Ver todas</button></div>
+      <div class="list" id="liveSq"></div>
     </section>
 
     <!-- PONENTE -->
@@ -165,9 +168,9 @@
       <div class="ptitle"><h1>Preguntas al ponente</h1></div>
       <div class="row">
         <select id="pqSession" style="max-width:420px"></select>
-        <div class="seg" id="pqFilter" style="flex:1;max-width:460px">
+        <div class="seg" id="pqFilter" style="flex:1;max-width:560px">
           <button aria-selected="true" data-f="todas">Todas</button>
-          <button aria-selected="false" data-f="approved">Sin responder</button><button aria-selected="false" data-f="answered">Respondidas</button><button aria-selected="false" data-f="hidden">Ocultas</button>
+          <button aria-selected="false" data-f="pending">Por aprobar</button><button aria-selected="false" data-f="approved">Publicadas</button><button aria-selected="false" data-f="answered">Respondidas</button><button aria-selected="false" data-f="hidden">Ocultas</button>
         </div>
       </div>
       <div class="list" id="pqList"></div>
@@ -175,7 +178,7 @@
 
     <!-- CONTENIDO -->
     <section data-page="contenido" hidden>
-      <div class="ptitle"><h1>Sesiones y preguntas</h1></div>
+      <div class="ptitle"><h1>Agenda y encuesta</h1></div>
       <div class="two">
         <div class="stack">
           <h2 style="font-size:18px">Conferencias</h2>
@@ -198,8 +201,8 @@
           </form>
         </div>
         <div class="stack">
-          <h2 style="font-size:18px">Preguntas interactivas</h2>
-          <label class="field" for="qSession"><span>Conferencia</span><select id="qSession"></select></label>
+          <h2 style="font-size:18px">Preguntas de la encuesta</h2>
+          <label class="field" for="qSession" hidden><span>Conferencia</span><select id="qSession"></select></label>
           <div class="list" id="qList"></div>
           <form class="card stack" id="qForm">
             <strong id="qFormTitle">Nueva pregunta</strong>
@@ -292,9 +295,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=15"></script>
-<script src="icons.js?v=15"></script>
-<script src="common.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="icons.js?v=16"></script>
+<script src="common.js?v=16"></script>
 <script>
 (function () {
   'use strict';
@@ -360,13 +363,16 @@
       // crea el evento si no existe aún
       try { await db.insert('ev_event', { id: EID, name: 'Mi evento' }); await L.ev_event(); } catch (e) { toast(errMsg(e), 'err'); }
     }
-    S.qSession = curId() || S.sessions[0]?.id || '__encuesta';
+    S.qSession = '__encuesta';
     const h = location.hash.replace('#', ''); if (h && $(`[data-page="${h}"]`)) S.page = h;
     show(S.page); renderAll();
     db.subscribe(['ev_event', 'ev_sessions', 'ev_questions', 'ev_answers', 'ev_speaker_q', 'ev_photos', 'ev_participants', 'ev_activity'], (t, p) => {
       if (t === 'ev_answers' && p && p.new && p.new.id) {
         const i = S.answers.findIndex((a) => a.id === p.new.id); if (i >= 0) S.answers[i] = p.new; else S.answers.push(p.new);
         renderLiveResults(); renderKpis(); return;
+      }
+      if (t === 'ev_speaker_q' && p && p.eventType === 'INSERT' && p.new && p.new.status === 'pending' && !S.sq.some((q) => q.id === p.new.id)) {
+        S.sq.unshift(p.new); renderAll(); toast('Nueva pregunta por aprobar'); return;
       }
       if (t === 'ev_activity' && p && p.new && p.new.id) { if (p.new.action !== 'vista' && !S.activity.some((a) => a.id === p.new.id)) { S.activity.unshift(p.new); renderRegistro(); } return; }
       pend.add(t); flush();
@@ -404,10 +410,11 @@
 
   /* -------- CONTROL EN VIVO -------- */
   function renderKpis() {
-    const qids = S.questions.filter((q) => q.session_id === curId()).map((q) => q.id);
+    const t = EV.askTarget(S.event, S.sessions);
+    const nPend = S.sq.filter((q) => q.status === 'pending').length;
     $('#kPeople').textContent = S.people.length;
-    $('#kAns').textContent = S.answers.filter((a) => qids.includes(a.question_id)).length;
-    $('#kSq').textContent = S.sq.filter((q) => q.session_id === curId()).length;
+    $('#kPend').textContent = nPend; $('#kPend').parentElement.classList.toggle('on', nPend > 0);
+    $('#kSq').textContent = t ? S.sq.filter((q) => q.session_id === t.id && (q.status === 'approved' || q.status === 'answered')).length : 0;
     $('#kPh').textContent = S.photos.filter((p) => !p.hidden).length;
   }
   function renderVivo() {
@@ -417,80 +424,75 @@
     const c = curSes();
     $('#curNow').textContent = c ? `${fmt.time(c.starts_at)} · ${c.title}` : 'Sin conferencia en este momento';
     $('#curHow').textContent = manual ? 'Fijada manualmente' : 'Automático por horario';
-    const sm = ['pregunta', 'ponente', 'galeria'].includes(S.event?.screen_mode) ? S.event.screen_mode : 'espera';
+    const sm = ['ponente', 'galeria'].includes(S.event?.screen_mode) ? S.event.screen_mode : 'espera';
     $$('#modes [data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === sm));
-    const qs = S.questions.filter((q) => q.scope === 'sesion' && q.session_id === curId());
-    const host = $('#liveList');
-    const sig = JSON.stringify(qs.map((q) => [q.id, q.text, q.is_open, q.show_results, q.qtype, q.options])) + S.event?.screen_question_id;
-    if (host.dataset.sig !== sig) {
-      host.dataset.sig = sig;
-      const openDetails = new Set($$('details[open]', host).map((d) => d.dataset.q));
-      host.innerHTML = qs.length ? qs.map((q) => {
-        const pinned = S.event?.screen_question_id === q.id;
-        return `<div class="item ${q.is_open ? 'open' : ''}"><div class="item-head"><div><div class="eyebrow">${typeName[q.qtype]}</div><h3>${esc(q.text)}</h3></div>
-          <div class="chips">${q.is_open ? '<span class="pill live">Abierta</span>' : '<span class="pill">Cerrada</span>'}${pinned ? '<span class="pill accent">En pantalla</span>' : ''}</div></div>
-          <div class="actions">
-            <button class="btn sm ${q.is_open ? 'danger' : ''}" data-open="${q.id}">${q.is_open ? I('stop') + 'Cerrar votación' : I('play') + 'Reabrir votación'}</button>
-            <button class="btn soft sm" data-pin="${q.id}">${I('screen')}${pinned ? 'Quitar de pantalla' : 'Mostrar en pantalla'}</button>
-            <button class="btn ghost sm" data-reset="${q.id}">${I('refresh')}Reiniciar respuestas</button>
-          </div>
-          <details class="res-wrap" data-q="${q.id}" ${q.is_open || openDetails.has(q.id) ? 'open' : ''}><summary>Resultados</summary><div class="res" data-res="${q.id}"></div></details></div>`;
-      }).join('') : `<div class="card empty">${I('live')}<p>${curId() ? 'Esta conferencia no tiene preguntas.' : 'Sin conferencia en este momento.'}</p>${curId() ? '<button class="btn sm" data-p="contenido">Crear preguntas</button>' : ''}</div>`;
-    }
-    renderLiveResults();
+    // cola de la conferencia actual: primero las que esperan aprobación, luego las publicadas
+    const t = EV.askTarget(S.event, S.sessions);
+    $('#liveSqTitle').textContent = t ? `Preguntas al ponente · ${t.title}` : 'Preguntas al ponente';
+    const order = { pending: 0, approved: 1, answered: 2 };
+    const list = t ? S.sq.filter((q) => q.session_id === t.id && q.status !== 'hidden')
+      .sort((a, b) => order[a.status] - order[b.status] || (b.created_at > a.created_at ? 1 : -1)) : [];
+    $('#liveSq').innerHTML = list.length ? list.map(sqItemHTML).join('')
+      : `<div class="card empty">${I('chat')}<p>${t ? 'Aún no hay preguntas en esta conferencia.' : 'Sin conferencia en este momento.'}</p></div>`;
+    flashNew();
   }
   const typeName = { opcion: 'Opción única', multiple: 'Opción múltiple', escala: 'Escala 1–5', nube: 'Nube de palabras', abierta: 'Respuesta abierta' };
-  function renderLiveResults() {
-    $$('[data-res]').forEach((h) => { const q = S.questions.find((x) => x.id === h.dataset.res); if (q) EV.renderResults(h, q, S.answers, { showNames: true }); });
-  }
+  function renderLiveResults() {}
   $('#curSel').addEventListener('change', (e) => {
     const id = e.target.value || null;
     patchEvent({ current_session_id: id, screen_question_id: null }, id ? 'Conferencia fijada' : 'Modo automático por horario');
-    S.qSession = id || S.qSession;
   });
   $('#modes').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) patchEvent({ screen_mode: b.dataset.mode }, 'Pantalla actualizada'); });
-  $('#liveList').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-open],[data-pin],[data-reset]'); if (!b) return;
-    if (b.dataset.open) {
-      const q = S.questions.find((x) => x.id === b.dataset.open);
-      try { await db.update('ev_questions', { id: q.id }, { is_open: !q.is_open }); q.is_open = !q.is_open; toast(q.is_open ? 'Votación abierta' : 'Votación cerrada'); renderVivo(); } catch (x) { toast(errMsg(x), 'err'); }
-    }
-    if (b.dataset.pin) { const on = S.event.screen_question_id !== b.dataset.pin; patchEvent(on ? { screen_question_id: b.dataset.pin, screen_mode: 'pregunta' } : { screen_question_id: null }, on ? 'Se muestra en pantalla' : 'Pantalla actualizada'); }
-    if (b.dataset.reset) {
-      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.innerHTML = 'Confirmar: borrar respuestas'; b.classList.add('danger'); return; }
-      try { if (S.answers.some((a) => a.question_id === b.dataset.reset)) await db.remove('ev_answers', { question_id: b.dataset.reset }); S.answers = S.answers.filter((a) => a.question_id !== b.dataset.reset); $('#liveList').dataset.sig = ''; renderVivo(); toast('Respuestas borradas'); } catch (x) { toast(errMsg(x), 'err'); }
-    }
-  });
-
   /* -------- PONENTE -------- */
+  const sqBadge = { pending: '<span class="pill warn">Por aprobar</span>', approved: '<span class="pill ok">Publicada</span>', answered: '<span class="pill accent">Respondida</span>', hidden: '<span class="pill">Oculta</span>' };
+  function sqItemHTML(q) {
+    const btn = (st, cls, ic, label) => `<button class="btn ${cls} sm" data-st="${st}" data-id="${q.id}">${ic ? I(ic) : ''}${label}</button>`;
+    let acts = '';
+    if (q.status === 'pending') acts = btn('approved', '', 'check', 'Aprobar') + btn('hidden', 'ghost', 'eyeoff', 'Ocultar');
+    else if (q.status === 'approved') acts = btn('answered', 'soft', 'check', 'Marcar respondida') + btn('hidden', 'ghost', 'eyeoff', 'Ocultar');
+    else if (q.status === 'answered') acts = btn('approved', 'ghost', '', 'Volver a publicar') + btn('hidden', 'ghost', 'eyeoff', 'Ocultar');
+    else acts = btn('approved', '', 'check', 'Aprobar');
+    return `<div class="item ${q.status === 'pending' ? 'pend' : ''}" data-sq="${q.id}"><div class="item-head"><div><h3 style="font-weight:500">${esc(q.text)}</h3>
+      <p class="muted small" style="margin-top:6px">${esc(q.participant_name || '')} · ${fmt.time(q.created_at)} · ${esc(sesName(q.session_id))}</p></div>${sqBadge[q.status] || ''}</div>
+      <div class="actions">${acts}<button class="btn danger sm" data-del="${q.id}">${I('trash')}Eliminar</button></div></div>`;
+  }
+  // resalta las preguntas que acaban de llegar
+  const seenSq = new Set(); let sqPrimed = false;
+  function flashNew() {
+    $$('[data-sq]').forEach((el) => { if (sqPrimed && !seenSq.has(el.dataset.sq)) el.classList.add('flash'); });
+    S.sq.forEach((q) => seenSq.add(q.id)); sqPrimed = true;
+  }
+  async function sqAction(e) {
+    const b = e.target.closest('[data-st],[data-del]'); if (!b) return;
+    const id = b.dataset.id || b.dataset.del;
+    const q = S.sq.find((x) => x.id === id); if (!q) return;
+    try {
+      if (b.dataset.st) {
+        const prev = q.status; q.status = b.dataset.st; renderAll();         // se ve al instante en el panel
+        try { await db.update('ev_speaker_q', { id }, { status: b.dataset.st }); }
+        catch (x) { q.status = prev; renderAll(); throw x; }
+        toast({ approved: 'Pregunta publicada', answered: 'Marcada como respondida', hidden: 'Pregunta oculta' }[b.dataset.st]);
+      } else {
+        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Confirmar'; return; }
+        await db.remove('ev_speaker_q', { id }); S.sq = S.sq.filter((x) => x.id !== id); renderAll(); toast('Pregunta eliminada');
+      }
+    } catch (x) { toast(errMsg(x), 'err'); }
+  }
+  $('#liveSq').addEventListener('click', sqAction);
+
   function renderPonente() {
     const sesName = (id) => (S.sessions.find((x) => x.id === id) || {}).title || 'Sin conferencia';
     $('#pqSession').innerHTML = `<option value="__all" ${S.pqSession === '__all' ? 'selected' : ''}>Todas las conferencias</option>` + S.sessions.filter((s) => s.kind !== 'pausa').map((s) => `<option value="${s.id}" ${s.id === S.pqSession ? 'selected' : ''}>${fmt.time(s.starts_at)} · ${esc(s.title)}${s.id === curId() ? ' (en curso)' : ''}</option>`).join('');
     const list = S.sq.filter((q) => (S.pqSession === '__all' || q.session_id === S.pqSession) && (S.pqFilter === 'todas' || q.status === S.pqFilter))
       .sort((a, b) => (b.created_at > a.created_at ? 1 : -1));
-    const badge = { pending: '<span class="pill warn">Por revisar</span>', approved: '<span class="pill ok">Publicada</span>', answered: '<span class="pill accent">Respondida</span>', hidden: '<span class="pill">Oculta</span>' };
-    $('#pqList').innerHTML = list.length ? list.map((q) => `<div class="item"><div class="item-head"><div><h3 style="font-weight:500">${esc(q.text)}</h3>
-      <p class="muted small" style="margin-top:6px">${esc(q.participant_name || '')}${q.anonymous ? ' (anónimo en pantalla)' : ''} · ${fmt.time(q.created_at)} · ${esc(sesName(q.session_id))}</p></div>${badge[q.status]}</div>
-      <div class="actions">
-        ${q.status === 'hidden' || q.status === 'pending' ? `<button class="btn sm" data-st="approved" data-id="${q.id}">${I('check')}Mostrar</button>` : ''}
-        ${q.status !== 'answered' ? `<button class="btn soft sm" data-st="answered" data-id="${q.id}">Marcar respondida</button>` : ''}
-        ${q.status !== 'hidden' ? `<button class="btn ghost sm" data-st="hidden" data-id="${q.id}">${I('eyeoff')}Ocultar</button>` : ''}
-        <button class="btn danger sm" data-del="${q.id}">${I('trash')}Eliminar</button></div></div>`).join('')
+    const order = { pending: 0, approved: 1, answered: 2, hidden: 3 };
+    $('#pqList').innerHTML = list.length ? list.sort((x, y) => (S.pqFilter === 'todas' ? order[x.status] - order[y.status] : 0) || (y.created_at > x.created_at ? 1 : -1)).map(sqItemHTML).join('')
       : `<div class="card empty">${I('chat')}<p>No hay preguntas en este filtro.</p></div>`;
+    flashNew();
   }
   $('#pqSession').addEventListener('change', (e) => { S.pqSession = e.target.value; renderPonente(); });
   $('#pqFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.pqFilter = b.dataset.f; $$('#pqFilter button').forEach((x) => x.setAttribute('aria-selected', x === b)); renderPonente(); });
-  $('#pqList').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-st],[data-del]'); if (!b) return;
-    try {
-      if (b.dataset.st) { await db.update('ev_speaker_q', { id: b.dataset.id }, { status: b.dataset.st }); S.sq.find((q) => q.id === b.dataset.id).status = b.dataset.st; }
-      else {
-        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Confirmar'; return; }
-        await db.remove('ev_speaker_q', { id: b.dataset.del }); S.sq = S.sq.filter((q) => q.id !== b.dataset.del);
-      }
-      renderPonente(); renderKpis();
-    } catch (x) { toast(errMsg(x), 'err'); }
-  });
+  $('#pqList').addEventListener('click', sqAction);
 
   /* -------- CONTENIDO -------- */
   const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -538,7 +540,7 @@
     const row = { title: $('#sesTitle').value.trim(), subtitle: $('#sesSubtitle').value.trim() || null, kind: $('#sesPausa').checked ? 'pausa' : 'conferencia', speaker: $('#sesSpeaker').value.trim() || null, speaker_role: $('#sesRole').value.trim() || null, starts_at: fromLocal($('#sesStart').value), ends_at: fromLocal($('#sesEnd').value), room: $('#sesRoom').value.trim() || null, sort: +$('#sesSort').value || 0 };
     try {
       if ($('#sesId').value) await db.update('ev_sessions', { id: $('#sesId').value }, row);
-      else { const r = await db.insert('ev_sessions', { ...row, event_id: EID }); if (!S.qSession || S.qSession === '__encuesta') S.qSession = r.id; }
+      else { const r = await db.insert('ev_sessions', { ...row, event_id: EID }); }
       await L.ev_sessions(); resetSesForm(); renderAll(); toast('Conferencia guardada');
     } catch (x) { toast(errMsg(x), 'err'); }
   });
