@@ -9,7 +9,7 @@
   const DEMO = !C.SUPABASE_URL || !C.SUPABASE_ANON_KEY;
   // Versión de la app. Si en GitHub hay una más nueva (version.json), la página se recarga sola:
   // así ningún teléfono se queda con una versión vieja abierta durante el evento.
-  const APP_VERSION = '16';
+  const APP_VERSION = '17';
   if (location.protocol.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname)) {
     const checkVersion = async () => {
       try {
@@ -525,7 +525,7 @@
           <div class="scale-avg"><span class="avg-num">0.0</span><span class="avg-of">de ${r.max}</span><div class="avg-stars"></div></div>
           <div class="cols">${r.counts.map((_, i) => `
             <div class="col" data-i="${i}"><span class="col-val">0</span><div class="col-track"><div class="col-fill" style="height:0%"></div></div><span class="col-label">${i + 1}</span></div>`).join('')}
-          </div></div>${countLine}`;
+          </div>${(() => { const o = q.options || []; return o.length === 5 && o.some((x) => !/^\d+$/.test(String(x).trim())) ? `<div class="scale-legend"><span>1 · ${esc(o[0])}</span><span>5 · ${esc(o[4])}</span></div>` : ''; })()}</div>${countLine}`;
       }
       $('.avg-num', host).textContent = r.avg.toFixed(1);
       $('.avg-stars', host).innerHTML = starsSVG(r.avg, r.max);
