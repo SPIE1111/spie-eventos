@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Evento en vivo</title>
-<link rel="manifest" href="manifest.json?v=17">
-<link rel="icon" href="icon-192.png?v=17">
-<link rel="apple-touch-icon" href="icon-192.png?v=17">
+<link rel="manifest" href="manifest.json?v=18">
+<link rel="icon" href="icon-192.png?v=18">
+<link rel="apple-touch-icon" href="icon-192.png?v=18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 <style>
   body { min-height: 100dvh; }
   .wrap { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -74,7 +74,7 @@
     border-top: 1px solid var(--line);
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   }
-  nav.tabs .in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+  nav.tabs .in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
   nav.tabs button {
     border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px;
     font: 600 11px var(--f-body); padding: 6px 2px; cursor: pointer; border-radius: 10px; position: relative; min-height: 50px;
@@ -281,11 +281,9 @@
           <h3 id="iNowTitle"></h3>
           <p class="muted small" id="iNowSpeaker"></p>
         </div>
-        <button class="btn sm" data-go="ponente">Preguntar</button>
       </div>
 
       <div class="tiles">
-        <button class="tile wide" data-go="ponente"><span id="tPonIc"></span><div><strong>Pregunta al ponente</strong><div class="muted" id="tPon">Envía tu pregunta</div></div></button>
         <button class="tile" data-go="fotos"><span id="tFotIc"></span><div><strong>Fotos</strong><div class="muted" id="tFot">Comparte lo que vives</div></div></button>
         <button class="tile" data-go="encuesta"><span id="tEncIc"></span><div><strong>Encuesta</strong><div class="muted" id="tEnc">Tu opinión del evento</div></div></button>
       </div>
@@ -300,13 +298,6 @@
       <div class="card stack" id="iAgendaCard">
         <div class="eyebrow">Agenda</div>
         <ul class="agenda" id="iAgenda"></ul>
-      </div>
-
-      <div class="card stack" id="iInfoCard">
-        <div class="eyebrow">Información</div>
-        <p id="iDesc"></p>
-        <div class="info-row" id="iWifiRow"><span id="wifiIc"></span><p id="iWifi"></p></div>
-        <div class="info-row" id="iContactRow"><span id="infoIc"></span><p id="iContact"></p></div>
       </div>
     </section>
 
@@ -376,7 +367,6 @@
     <div class="in">
       <button data-tab="inicio" aria-current="page"><span data-ic="home"></span>Inicio</button>
       <button data-tab="fotos"><span data-ic="camera"></span>Fotos</button>
-      <button data-tab="ponente"><span data-ic="chat"></span>Ponente</button>
       <button data-tab="encuesta"><span data-ic="star"></span>Encuesta<i class="dot" id="dotEnc" hidden></i></button>
     </div>
   </nav>
@@ -386,9 +376,9 @@
 <div id="sheet" class="sheet-bg" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=17"></script>
-<script src="icons.js?v=17"></script>
-<script src="common.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="icons.js?v=18"></script>
+<script src="common.js?v=18"></script>
 <script>
 (function () {
   'use strict';
@@ -498,7 +488,7 @@
     $('#app').hidden = false;
     paintWho();
     const initial = (location.hash || '').replace('#', '');
-    go(['inicio', 'fotos', 'vivo', 'ponente', 'encuesta'].includes(initial) ? initial : 'inicio', true);
+    go(['inicio', 'fotos', 'encuesta'].includes(initial) ? initial : 'inicio', true);
     await loadAll();
     db.subscribe(['ev_event', 'ev_sessions', 'ev_questions', 'ev_answers', 'ev_speaker_q', 'ev_photos'], onChange);
     // el horario avanza solo: cada 20 s revisa si cambió la conferencia en curso
@@ -566,7 +556,7 @@
 
   /* -------- navegación -------- */
   function go(tab, silent) {
-    if (tab === 'vivo') tab = 'ponente';
+    if (tab === 'vivo' || tab === 'ponente') tab = 'inicio';
     S.tab = tab;
     $$('.view').forEach((v) => (v.hidden = v.dataset.view !== tab));
     $$('nav.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
@@ -670,10 +660,8 @@
     }).join('');
     $('#iAgendaCard').hidden = !S.sessions.length;
 
-    $('#iDesc').textContent = e.description || ''; $('#iDesc').hidden = !e.description;
-    $('#iWifi').textContent = e.wifi || ''; $('#iWifiRow').hidden = !e.wifi;
-    $('#iContact').textContent = e.contact || ''; $('#iContactRow').hidden = !e.contact;
-    $('#iInfoCard').hidden = !(e.description || e.wifi || e.contact);
+
+
 
     const nOpen = openQuestions().length;
     if ($('#tVivo')) $('#tVivo').textContent = nOpen ? `${nOpen} ${nOpen === 1 ? 'pregunta abierta' : 'preguntas abiertas'}` : 'Sin preguntas por ahora';
