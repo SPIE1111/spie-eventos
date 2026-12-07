@@ -1,6 +1,6 @@
 // Service worker mínimo: cachea la interfaz para que abra rápido aunque la red del recinto esté lenta.
 // Los datos (Supabase) siempre van a la red.
-const CACHE = 'evento-v17';
+const CACHE = 'evento-v18';
 const SHELL = ['./', './index.html', './pantalla.html', './icon-192.png?v=15'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
